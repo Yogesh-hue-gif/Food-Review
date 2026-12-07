@@ -1,340 +1,636 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TiffinRocket — Review Intelligence</title>
+  <title>TiffinRocket — Operations Command Center</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Satisfy&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #fffaf5;
       --surface: #ffffff;
+      --sidebar: #fff3e6;
       --primary: #f97316;
-      --primary-hover: #ea580c;
+      --primary-dark: #ea580c;
       --primary-soft: #ffedd5;
       --text: #1c1917;
       --muted: #78716c;
       --border: #fed7aa;
+      --neg: #dc2626;
       --neg-bg: #fee2e2;
-      --neg-text: #b91c1c;
+      --pos: #16a34a;
       --pos-bg: #dcfce7;
-      --pos-text: #15803d;
+      --neu: #57534e;
       --neu-bg: #f5f5f4;
-      --neu-text: #44403c;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at top right, #ffedd5 0%, var(--bg) 42%);
+      font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
+      background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      display: grid;
+      grid-template-columns: 245px 1fr;
       min-height: 100vh;
     }
-    header {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(8px);
-      border-bottom: 1.5px solid var(--border);
-      padding: 1rem 2.25rem;
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1.5px solid var(--border); }
+    }
+
+    /* Sidebar Navigation */
+    aside {
+      background: linear-gradient(180deg, #fff5eb 0%, #ffedd5 100%);
+      border-right: 1.5px solid var(--border);
+      padding: 1.5rem 1.15rem;
       display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      align-items: center;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 0.7rem;
-      font-family: "Playfair Display", Georgia, serif;
+      font-family: "Playfair Display", serif;
+      font-size: 1.4rem;
       font-weight: 700;
-      font-size: 1.35rem;
-      letter-spacing: -0.01em;
+      margin-bottom: 0.35rem;
     }
-    .brand-badge {
+    .logo-mark {
       background: linear-gradient(135deg, #f97316, #ea580c);
       color: #fff;
-      padding: 0.25rem 0.65rem;
-      border-radius: 9px;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-    .tagline {
-      font-family: "Caveat", cursive;
-      font-size: 1.3rem;
-      color: var(--primary-hover);
-    }
-    main {
-      max-width: 1120px;
-      margin: 2rem auto;
-      padding: 0 1.25rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
       display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 1.65rem;
-    }
-    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 1.6rem;
-      box-shadow: 0 10px 28px rgba(249, 115, 22, 0.07);
-    }
-    h2 {
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: 1.32rem;
-      font-weight: 700;
-      margin-bottom: 0.95rem;
-      color: var(--text);
-    }
-    textarea {
-      width: 100%;
-      min-height: 115px;
-      padding: 0.9rem 1rem;
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
+      place-items: center;
       font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.93rem;
-      resize: vertical;
-      outline: none;
-      background: #fffdfb;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      font-size: 0.9rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
     }
-    textarea:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+    .brand-sub {
+      font-family: "Satisfy", cursive;
+      font-size: 1.25rem;
+      color: var(--primary-dark);
+      margin-bottom: 1.75rem;
+      padding-left: 0.15rem;
     }
-    .presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 1.1rem; }
-    .preset-btn {
-      background: var(--primary-soft);
-      color: #9a3412;
-      border: 1px solid transparent;
-      border-radius: 999px;
-      padding: 0.32rem 0.8rem;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .preset-btn:hover { background: #fed7aa; border-color: #fdba74; }
-    button.primary {
-      background: linear-gradient(135deg, #f97316, #ea580c);
-      color: #fff;
+    .nav-group { display: flex; flex-direction: column; gap: 0.45rem; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.72rem 0.95rem;
       border: none;
       border-radius: 12px;
-      padding: 0.72rem 1.2rem;
+      background: transparent;
+      color: #7c2d12;
       font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.9rem;
       font-weight: 600;
-      font-size: 0.95rem;
       cursor: pointer;
-      width: 100%;
-      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.22);
-      transition: transform 0.1s;
+      text-align: left;
+      transition: all 0.15s;
     }
-    button.primary:hover { transform: translateY(-1px); }
-    .batch-results { margin-top: 1.15rem; display: flex; flex-direction: column; gap: 0.55rem; }
-    .batch-row {
-      background: var(--bg);
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.65); }
+    .nav-btn.active {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.14);
+    }
+    .model-card {
+      background: rgba(255, 255, 255, 0.85);
       border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 0.7rem 0.9rem;
+      border-radius: 14px;
+      padding: 0.9rem;
+      font-size: 0.78rem;
+    }
+    .model-card strong { display: block; color: #9a3412; margin-bottom: 0.25rem; }
+    .model-card span { color: var(--muted); display: block; line-height: 1.4; }
+
+    /* Main Workspace */
+    .main-shell {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      padding: 0.95rem 2rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 0.75rem;
     }
-    .batch-text { font-size: 0.88rem; color: var(--text); flex: 1; }
-    .badges { display: flex; gap: 0.45rem; flex-shrink: 0; }
-    .pill {
-      padding: 0.24rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.72rem;
+    .page-title {
+      font-family: "Playfair Display", serif;
+      font-size: 1.35rem;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
-    .theme-pill { background: var(--primary-soft); color: #9a3412; }
-    .sent-negative { background: var(--neg-bg); color: var(--neg-text); }
-    .sent-positive { background: var(--pos-bg); color: var(--pos-text); }
-    .sent-neutral { background: var(--neu-bg); color: var(--neu-text); }
-    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
-    .toolbar h2 { margin-bottom: 0; }
-    select {
-      padding: 0.45rem 0.8rem;
+    .topbar-controls { display: flex; align-items: center; gap: 0.75rem; }
+    select, .btn-outline {
+      padding: 0.5rem 0.9rem;
       border: 1.5px solid var(--border);
       border-radius: 10px;
       background: #fff;
       font-family: "Plus Jakarta Sans", sans-serif;
       font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text);
-      outline: none;
+      font-weight: 700;
+      color: #9a3412;
+      cursor: pointer;
     }
+    .btn-outline:hover { background: var(--primary-soft); }
+
+    .view-section {
+      display: none;
+      padding: 1.5rem 2rem 2rem;
+      max-width: 1320px;
+      width: 100%;
+    }
+    .view-section.active { display: block; }
+
+    /* KPI Row */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+    @media (max-width: 1050px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.05rem 1.2rem;
+      box-shadow: 0 6px 20px rgba(249, 115, 22, 0.05);
+    }
+    .kpi-lbl { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-val { font-family: "Playfair Display", serif; font-size: 1.75rem; font-weight: 700; margin-top: 0.15rem; }
+    .kpi-sub { font-size: 0.78rem; color: var(--primary-dark); font-weight: 600; margin-top: 0.1rem; }
+
+    /* Grid layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 1.35rem;
+      margin-bottom: 1.35rem;
+    }
+    @media (max-width: 1050px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.35rem 1.5rem;
+      box-shadow: 0 8px 24px rgba(249, 115, 22, 0.05);
+    }
+    .card h3 {
+      font-family: "Playfair Display", serif;
+      font-size: 1.18rem;
+      margin-bottom: 0.9rem;
+    }
+
+    /* Top 3 Action Cards */
     .issue-card {
       border: 1px solid var(--border);
       border-left: 5px solid var(--primary);
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 0.9rem 1.05rem;
       margin-bottom: 0.8rem;
+      background: linear-gradient(90deg, #fffaf5 0%, #ffffff 50%);
+    }
+    .issue-card:last-child { margin-bottom: 0; }
+    .issue-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
+    .rank-num { font-family: "Playfair Display", serif; font-weight: 700; color: var(--primary); font-size: 1.1rem; margin-right: 0.45rem; }
+    .issue-name { font-weight: 700; font-size: 0.96rem; text-transform: capitalize; }
+    .badge-count { background: var(--primary-soft); color: #9a3412; font-weight: 700; font-size: 0.78rem; padding: 0.2rem 0.65rem; border-radius: 999px; }
+    .hand-quote { font-family: "Satisfy", cursive; font-size: 1.24rem; color: #44403c; line-height: 1.42; letter-spacing: 0.01em; }
+
+    /* Donut + Bars */
+    .donut-wrap { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.2rem; padding-bottom: 1rem; border-bottom: 1px dashed var(--border); }
+    .legend { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.83rem; font-weight: 600; }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.45rem; }
+
+    .bar-row { display: grid; grid-template-columns: 118px 1fr 38px; align-items: center; gap: 0.65rem; margin-bottom: 0.5rem; font-size: 0.82rem; font-weight: 600; }
+    .bar-track { background: var(--primary-soft); border-radius: 999px; height: 10px; overflow: hidden; }
+    .bar-fill { background: linear-gradient(90deg, #fb923c, #ea580c); height: 100%; border-radius: 999px; transition: width 0.35s; }
+
+    /* Interactive Review Explorer */
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .chip {
+      padding: 0.32rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-transform: capitalize;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .review-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+    @media (max-width: 900px) { .review-grid { grid-template-columns: 1fr; } }
+    .rev-tile {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 0.95rem;
+      background: #fffdfb;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .rev-meta { display: flex; justify-content: space-between; align-items: center; }
+
+    /* Pills */
+    .pill { padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+    .pill-theme { background: var(--primary-soft); color: #9a3412; }
+    .pill-negative { background: var(--neg-bg); color: var(--neg); }
+    .pill-positive { background: var(--pos-bg); color: var(--pos); }
+    .pill-neutral { background: var(--neu-bg); color: var(--neu); }
+
+    /* Live Tagger View */
+    .tagger-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.4rem; }
+    @media (max-width: 950px) { .tagger-grid { grid-template-columns: 1fr; } }
+    textarea {
+      width: 100%;
+      min-height: 165px;
+      padding: 0.95rem;
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.93rem;
+      resize: vertical;
+      outline: none;
+      margin-bottom: 0.85rem;
+    }
+    textarea:focus { border-color: var(--primary); }
+    .btn-primary {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 0.68rem 1.35rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.25);
+    }
+    .stream-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 0.95rem;
+      margin-bottom: 0.65rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
       background: #fffdfb;
     }
-    .issue-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
-    .issue-rank {
-      font-family: "Playfair Display", serif;
-      font-weight: 700;
-      color: var(--primary);
-      margin-right: 0.4rem;
-      font-size: 1.05rem;
-    }
-    .issue-title { font-weight: 700; font-size: 0.96rem; text-transform: capitalize; }
-    .issue-count {
-      background: var(--primary-soft);
-      color: #9a3412;
-      font-weight: 700;
-      font-size: 0.78rem;
-      padding: 0.2rem 0.65rem;
-      border-radius: 999px;
-    }
-    .issue-quote {
-      font-family: "Caveat", cursive;
-      font-size: 1.22rem;
-      color: #57534e;
-      line-height: 1.35;
-      margin-top: 0.15rem;
-    }
-    .dist-box { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px dashed var(--border); }
-    .dist-title {
-      font-family: "Playfair Display", serif;
-      font-size: 0.98rem;
-      font-weight: 700;
-      margin-bottom: 0.65rem;
-    }
-    .bar-row { display: grid; grid-template-columns: 120px 1fr 36px; align-items: center; gap: 0.6rem; margin-bottom: 0.45rem; font-size: 0.82rem; font-weight: 500; }
-    .bar-track { background: var(--primary-soft); border-radius: 999px; height: 9px; overflow: hidden; }
-    .bar-fill { background: linear-gradient(90deg, #fb923c, #ea580c); height: 100%; border-radius: 999px; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="brand-badge">TR</span>
-      <span>TiffinRocket</span>
+  <aside>
+    <div>
+      <div class="brand">
+        <div class="logo-mark">TR</div>
+        <span>TiffinRocket</span>
+      </div>
+      <div class="brand-sub">Fresh insights from every order</div>
+
+      <nav class="nav-group">
+        <button class="nav-btn active" onclick="switchView('overview', this)">📊 Weekly Command</button>
+        <button class="nav-btn" onclick="switchView('tagger', this)">⚡ Live Review Tagger</button>
+        <button class="nav-btn" onclick="switchView('trends', this)">📈 4-Week Trends</button>
+      </nav>
     </div>
-    <div class="tagline">Fresh insights from every order</div>
-  </header>
 
-  <main>
-    <section class="card">
-      <h2>Review Analyzer</h2>
-      <textarea id="reviewInput" placeholder="Write or paste customer reviews (one per line)..."></textarea>
+    <div class="model-card">
+      <strong>Hybrid NLP Engine</strong>
+      <span>Word + Char TF-IDF • First-Clause Priority • Sarcasm Guardrails</span>
+    </div>
+  </aside>
 
-      <div class="presets">
-        <button class="preset-btn" onclick="setSample('great, only 90 minutes late 👏')">Sarcastic Delay</button>
-        <button class="preset-btn" onclick="setSample('fries were ice cold and the rider was rude')">Multi-Issue</button>
-        <button class="preset-btn" onclick="setSample('khana bilkul thanda tha')">Cold Food</button>
-        <button class="preset-btn" onclick="setSample('delicious taste and super fresh!')">Positive</button>
-        <button class="preset-btn" onclick="loadBatchSample()">Sample Batch</button>
+  <div class="main-shell">
+    <div class="topbar">
+      <div id="viewTitle" class="page-title">Weekly Operations Command</div>
+      <div class="topbar-controls">
+        <select id="weekSelect" onchange="renderWeek()"></select>
+        <button class="btn-outline" onclick="downloadDigest()">⬇ Export Digest</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: WEEKLY COMMAND OVERVIEW -->
+    <section id="view-overview" class="view-section active">
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-lbl">Total Orders Reviewed</div>
+          <div id="kpiTotal" class="kpi-val">—</div>
+          <div class="kpi-sub">7-day rolling window</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Actionable Complaints</div>
+          <div id="kpiNeg" class="kpi-val" style="color:var(--primary-dark);">—</div>
+          <div id="kpiNegPct" class="kpi-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">#1 Critical Bottleneck</div>
+          <div id="kpiTopTheme" class="kpi-val" style="font-size:1.45rem; text-transform:capitalize;">—</div>
+          <div id="kpiTopShare" class="kpi-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Positive Praise</div>
+          <div id="kpiPos" class="kpi-val" style="color:var(--pos);">—</div>
+          <div class="kpi-sub">Satisfied customers</div>
+        </div>
       </div>
 
-      <button class="primary" onclick="classifyReviews()">Analyze</button>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Top 3 Priority Issues</h3>
+          <div id="top3List"></div>
+        </div>
 
-      <div id="batchResults" class="batch-results"></div>
+        <div class="card">
+          <h3>Sentiment &amp; Theme Mix</h3>
+          <div class="donut-wrap">
+            <svg id="sentimentDonut" width="104" height="104" viewBox="0 0 36 36"></svg>
+            <div id="sentimentLegend" class="legend"></div>
+          </div>
+          <div id="themeBars"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Customer Feedback Explorer</h3>
+        <div id="explorerChips" class="filter-chips"></div>
+        <div id="explorerGrid" class="review-grid"></div>
+      </div>
     </section>
 
-    <section class="card">
-      <div class="toolbar">
-        <h2>Weekly Top Issues</h2>
-        <select id="weekSelect" onchange="loadWeeklyReport()"></select>
-      </div>
-      <div id="reportList"></div>
-      <div id="distBox" class="dist-box" style="display:none;">
-        <div class="dist-title">Complaint Distribution</div>
-        <div id="distBars"></div>
+    <!-- VIEW 2: LIVE REVIEW TAGGER -->
+    <section id="view-tagger" class="view-section">
+      <div class="tagger-grid">
+        <div class="card">
+          <h3>Test Single or Batch Reviews</h3>
+          <textarea id="taggerInput" placeholder="Paste customer reviews (one per line)..."></textarea>
+          <div class="filter-chips" style="margin-bottom:0.9rem;">
+            <button class="chip" onclick="fillSample('great, only 90 minutes late 👏')">Sarcastic Delay</button>
+            <button class="chip" onclick="fillSample('fries were ice cold and the rider was rude')">Multi-Issue</button>
+            <button class="chip" onclick="fillSample('khana bilkul thanda tha')">Cold Food</button>
+            <button class="chip" onclick="fillSample('delicious taste and super fresh!')">Positive</button>
+            <button class="chip" onclick="fillBatch()">Load 4-Line Batch</button>
+          </div>
+          <button class="btn-primary" onclick="runLiveClassify()">Classify Now</button>
+        </div>
+
+        <div class="card">
+          <h3>Classification Output</h3>
+          <div id="liveStream"></div>
+        </div>
       </div>
     </section>
-  </main>
+
+    <!-- VIEW 3: 4-WEEK TRENDS -->
+    <section id="view-trends" class="view-section">
+      <div class="card">
+        <h3>4-Week Complaint Trajectory</h3>
+        <div id="trendChartWrap" style="width:100%; overflow-x:auto;"></div>
+      </div>
+    </section>
+  </div>
 
   <script>
-    function setSample(text) {
-      document.getElementById("reviewInput").value = text;
-      classifyReviews();
+    let ALL_WEEKS = [];
+    let ACTIVE_FILTER = "all";
+
+    function switchView(viewId, btn) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + viewId).classList.add("active");
+      const titles = {
+        overview: "Weekly Operations Command",
+        tagger: "Live Review Tagger",
+        trends: "4-Week Complaint Trajectory"
+      };
+      document.getElementById("viewTitle").textContent = titles[viewId];
     }
 
-    function loadBatchSample() {
-      document.getElementById("reviewInput").value = [
+    async function boot() {
+      const res = await fetch("/api/overview", { cache: "no-store" });
+      const data = await res.json();
+      ALL_WEEKS = data.weeks || [];
+
+      const sel = document.getElementById("weekSelect");
+      sel.innerHTML = ALL_WEEKS.map((w, idx) =>
+        `<option value="${idx}">Week ${idx + 1}: ${w.week_start} → ${w.week_end}</option>`
+      ).join("");
+
+      if (ALL_WEEKS.length) {
+        renderWeek();
+        renderTrendChart();
+      }
+      fillBatch();
+    }
+
+    function renderWeek() {
+      const idx = parseInt(document.getElementById("weekSelect").value || "0", 10);
+      const w = ALL_WEEKS[idx];
+      if (!w) return;
+
+      document.getElementById("kpiTotal").textContent = w.total_reviews;
+      document.getElementById("kpiNeg").textContent = w.negative_reviews;
+      const negPct = w.total_reviews ? Math.round((w.negative_reviews / w.total_reviews) * 100) : 0;
+      document.getElementById("kpiNegPct").textContent = `${negPct}% of weekly volume`;
+
+      const top1 = w.top3[0];
+      document.getElementById("kpiTopTheme").textContent = top1 ? top1.theme.replace("_", " ") : "None";
+      const share = (top1 && w.negative_reviews) ? Math.round((top1.count / w.negative_reviews) * 100) : 0;
+      document.getElementById("kpiTopShare").textContent = top1 ? `${top1.count} incidents (${share}%)` : "0 incidents";
+      document.getElementById("kpiPos").textContent = w.sentiments.positive;
+
+      // Top 3 Cards
+      document.getElementById("top3List").innerHTML = w.top3.map((item, i) => `
+        <div class="issue-card">
+          <div class="issue-head">
+            <div>
+              <span class="rank-num">#${i + 1}</span>
+              <span class="issue-name">${item.theme.replace("_", " ")}</span>
+            </div>
+            <span class="badge-count">${item.count} complaints</span>
+          </div>
+          <div class="hand-quote">“${item.example}”</div>
+        </div>
+      `).join("");
+
+      // Sentiment Donut SVG
+      const totS = Math.max(w.sentiments.negative + w.sentiments.positive + w.sentiments.neutral, 1);
+      const negDash = (w.sentiments.negative / totS) * 100;
+      const posDash = (w.sentiments.positive / totS) * 100;
+      const neuDash = 100 - negDash - posDash;
+      document.getElementById("sentimentDonut").innerHTML = `
+        <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#fee2e2" stroke-width="4"></circle>
+        <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#dc2626" stroke-width="4" stroke-dasharray="${negDash} ${100 - negDash}" stroke-dashoffset="25"></circle>
+        <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#16a34a" stroke-width="4" stroke-dasharray="${posDash} ${100 - posDash}" stroke-dashoffset="${25 - negDash}"></circle>
+        <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#a8a29e" stroke-width="4" stroke-dasharray="${neuDash} ${100 - neuDash}" stroke-dashoffset="${25 - negDash - posDash}"></circle>
+      `;
+      document.getElementById("sentimentLegend").innerHTML = `
+        <div><span class="legend-dot" style="background:#dc2626;"></span>Negative: ${w.sentiments.negative}</div>
+        <div><span class="legend-dot" style="background:#16a34a;"></span>Positive: ${w.sentiments.positive}</div>
+        <div><span class="legend-dot" style="background:#a8a29e;"></span>Neutral: ${w.sentiments.neutral}</div>
+      `;
+
+      // Category Bars
+      const maxB = Math.max(...w.breakdown.map(b => b.count), 1);
+      document.getElementById("themeBars").innerHTML = w.breakdown.map(b => `
+        <div class="bar-row">
+          <span style="text-transform:capitalize;">${b.theme.replace("_", " ")}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${(b.count / maxB) * 100}%"></div></div>
+          <span style="text-align:right;font-weight:700;">${b.count}</span>
+        </div>
+      `).join("");
+
+      // Filterable Review Explorer
+      const themes = ["all", "late_delivery", "cold_food", "wrong_item", "rude_staff", "app_issue", "price"];
+      document.getElementById("explorerChips").innerHTML = themes.map(th => `
+        <button class="chip ${ACTIVE_FILTER === th ? "active" : ""}" onclick="setExplorerFilter('${th}')">
+          ${th === "all" ? "All Reviews" : th.replace("_", " ")}
+        </button>
+      `).join("");
+
+      const filtered = ACTIVE_FILTER === "all"
+        ? w.samples.slice(0, 8)
+        : w.samples.filter(r => r.theme === ACTIVE_FILTER).slice(0, 8);
+
+      document.getElementById("explorerGrid").innerHTML = filtered.map(r => `
+        <div class="rev-tile">
+          <div class="hand-quote" style="font-size:1.22rem;">“${r.text}”</div>
+          <div class="rev-meta">
+            <span style="font-size:0.74rem; color:var(--muted);">${r.date}</span>
+            <div style="display:flex; gap:0.35rem;">
+              <span class="pill pill-theme">${r.theme.replace("_", " ")}</span>
+              <span class="pill pill-${r.sentiment}">${r.sentiment}</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function setExplorerFilter(th) {
+      ACTIVE_FILTER = th;
+      renderWeek();
+    }
+
+    function renderTrendChart() {
+      const themes = ["late_delivery", "cold_food", "app_issue", "wrong_item", "rude_staff", "price"];
+      const colors = ["#ea580c", "#2563eb", "#9333ea", "#16a34a", "#dc2626", "#ca8a04"];
+      const W = 760, H = 260, PAD = 42;
+      const maxVal = Math.max(
+        ...ALL_WEEKS.flatMap(w => w.breakdown.map(b => b.count)),
+        10
+      );
+
+      const xStep = ALL_WEEKS.length > 1 ? (W - PAD * 2) / (ALL_WEEKS.length - 1) : 0;
+      const getY = val => H - PAD - ((val / maxVal) * (H - PAD * 2));
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; max-height:300px;">`;
+      for (let g = 0; g <= 4; g++) {
+        const y = PAD + (g * (H - PAD * 2)) / 4;
+        const label = Math.round(maxVal * (1 - g / 4));
+        svg += `<line x1="${PAD}" y1="${y}" x2="${W - PAD}" y2="${y}" stroke="#fed7aa" stroke-dasharray="4"/>`;
+        svg += `<text x="${PAD - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#78716c">${label}</text>`;
+      }
+
+      ALL_WEEKS.forEach((w, i) => {
+        const x = PAD + i * xStep;
+        svg += `<text x="${x}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="600" fill="#44403c">${w.week_start}</text>`;
+      });
+
+      themes.forEach((th, idx) => {
+        const pts = ALL_WEEKS.map((w, i) => {
+          const found = w.breakdown.find(b => b.theme === th);
+          const count = found ? found.count : 0;
+          return `${PAD + i * xStep},${getY(count)}`;
+        }).join(" ");
+        svg += `<polyline fill="none" stroke="${colors[idx]}" stroke-width="3" points="${pts}" />`;
+        ALL_WEEKS.forEach((w, i) => {
+          const found = w.breakdown.find(b => b.theme === th);
+          const count = found ? found.count : 0;
+          svg += `<circle cx="${PAD + i * xStep}" cy="${getY(count)}" r="4.5" fill="${colors[idx]}" />`;
+        });
+      });
+      svg += `</svg>`;
+
+      const legendHtml = `<div style="display:flex; flex-wrap:wrap; gap:1rem; margin-top:0.75rem; font-size:0.82rem; font-weight:600;">` +
+        themes.map((th, i) => `<span><span class="legend-dot" style="background:${colors[i]};"></span>${th.replace("_", " ")}</span>`).join("") +
+        `</div>`;
+
+      document.getElementById("trendChartWrap").innerHTML = svg + legendHtml;
+    }
+
+    function fillSample(txt) {
+      document.getElementById("taggerInput").value = txt;
+      runLiveClassify();
+    }
+
+    function fillBatch() {
+      document.getElementById("taggerInput").value = [
         "great, only 90 minutes late 👏",
         "fries were ice cold and the rider was rude",
         "payment deducted twice but order failed",
         "delicious taste and super fresh!"
       ].join("\n");
-      classifyReviews();
+      runLiveClassify();
     }
 
-    async function classifyReviews() {
-      const raw = document.getElementById("reviewInput").value;
-      const lines = raw.split("\n").map(s => s.trim()).filter(Boolean);
+    async function runLiveClassify() {
+      const lines = document.getElementById("taggerInput").value.split("\n").map(s => s.trim()).filter(Boolean);
       if (!lines.length) return;
-
       const res = await fetch("/api/classify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texts: lines })
+        body: JSON.stringify({ texts: lines }),
+        cache: "no-store"
       });
       const data = await res.json();
-      const box = document.getElementById("batchResults");
-      box.innerHTML = data.results.map(r => `
-        <div class="batch-row">
-          <div class="batch-text">${r.text}</div>
-          <div class="badges">
-            <span class="pill theme-pill">${r.theme.replace("_", " ")}</span>
-            <span class="pill sent-${r.sentiment}">${r.sentiment}</span>
+      document.getElementById("liveStream").innerHTML = data.results.map(r => `
+        <div class="stream-item">
+          <div style="font-size:0.88rem; flex:1;">${r.text}</div>
+          <div style="display:flex; gap:0.4rem; align-items:center;">
+            <span class="pill pill-theme">${r.theme.replace("_", " ")}</span>
+            <span class="pill pill-${r.sentiment}">${r.sentiment}</span>
+            <span style="font-size:0.74rem; font-weight:700; color:var(--muted);">${r.confidence}%</span>
           </div>
         </div>
       `).join("");
     }
 
-    async function initWeeks() {
-      const res = await fetch("/api/weeks");
-      const data = await res.json();
-      const sel = document.getElementById("weekSelect");
-      sel.innerHTML = data.weeks.map(w => `<option value="${w}">Week of ${w}</option>`).join("");
-      if (data.weeks.length) loadWeeklyReport();
+    function downloadDigest() {
+      const idx = parseInt(document.getElementById("weekSelect").value || "0", 10);
+      const w = ALL_WEEKS[idx];
+      if (!w) return;
+      const lines = [
+        `TiffinRocket Weekly Operations Report (${w.week_start} to ${w.week_end})`,
+        `Total Reviews: ${w.total_reviews} | Actionable Complaints: ${w.negative_reviews}`,
+        "",
+        "Top 3 Issues:",
+        ...w.top3.map((t, i) => `${i + 1}. ${t.theme} (${t.count} complaints) — Example: "${t.example}"`)
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `tiffinrocket-report-${w.week_start}.txt`;
+      a.click();
     }
 
-    async function loadWeeklyReport() {
-      const week = document.getElementById("weekSelect").value;
-      const res = await fetch(`/api/weekly-report?week_start=${encodeURIComponent(week)}`);
-      const data = await res.json();
-
-      const container = document.getElementById("reportList");
-      container.innerHTML = data.report.map((item, i) => `
-        <div class="issue-card">
-          <div class="issue-top">
-            <div>
-              <span class="issue-rank">#${i + 1}</span>
-              <span class="issue-title">${item.theme.replace("_", " ")}</span>
-            </div>
-            <span class="issue-count">${item.count}</span>
-          </div>
-          <div class="issue-quote">“${item.example}”</div>
-        </div>
-      `).join("");
-
-      const maxCount = Math.max(...data.breakdown.map(b => b.count), 1);
-      document.getElementById("distBox").style.display = "block";
-      document.getElementById("distBars").innerHTML = data.breakdown.map(b => `
-        <div class="bar-row">
-          <span style="text-transform:capitalize;">${b.theme.replace("_", " ")}</span>
-          <div class="bar-track"><div class="bar-fill" style="width:${(b.count / maxCount) * 100}%"></div></div>
-          <span style="text-align:right;font-weight:700;">${b.count}</span>
-        </div>
-      `).join("");
-    }
-
-    initWeeks();
+    boot();
   </script>
 </body>
 </html>
-
