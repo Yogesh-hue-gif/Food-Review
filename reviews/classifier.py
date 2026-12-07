@@ -35,8 +35,8 @@ def _clean_text(text: str) -> str:
 
 def _build_pipeline() -> Pipeline:
     features = FeatureUnion([
-        ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
-        ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=3, sublinear_tf=True)),
+        ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True)),
+        ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=2, sublinear_tf=True)),
     ])
     clf = LogisticRegression(max_iter=1000, C=2.0, class_weight="balanced", random_state=42)
     return Pipeline([("vec", features), ("clf", clf)])
@@ -87,6 +87,14 @@ _SARCASM_NEGATIVE = re.compile(
     r"(great|awesome|love|amazing|wah|brilliant|nice).{0,25}\b(late|cold|thanda|wrong|missing|rude|crash|hours?|mins?)\b"
 )
 
+_STRONG_POSITIVE = re.compile(
+    r"\b(delicious|yummy|tasty|superb|fantastic|excellent|loved|amazing|awesome|fresh|mouthwatering|mast|badhiya|lazeez)\b"
+)
+
+_NEGATION_OR_COMPLAINT = re.compile(
+    r"\b(not|no|never|bad|worst|late|cold|thanda|rude|wrong|missing|crash|slow|delay|expensive|stale|bland|tasteless|bekaar)\b"
+)
+
 
 def _apply_guardrails(raw_text: str, pred_theme: str, pred_sentiment: str) -> tuple[str, str]:
     clean = _clean_text(raw_text)
@@ -105,8 +113,12 @@ def _apply_guardrails(raw_text: str, pred_theme: str, pred_sentiment: str) -> tu
     if pred_theme == "other" and re.search(r"\b(ice cold|thanda|app crash|payment deducted|shouted at me)\b", clean):
         pred_theme = matched_theme or pred_theme
 
+    # Sarcasm override: positive praise words + complaint cue -> negative
     if _SARCASM_NEGATIVE.search(clean):
         pred_sentiment = "negative"
+    # Positive praise override when no negation or complaint cues are present
+    elif pred_sentiment == "neutral" and _STRONG_POSITIVE.search(clean) and not _NEGATION_OR_COMPLAINT.search(clean):
+        pred_sentiment = "positive"
 
     return pred_theme, pred_sentiment
 
@@ -171,4 +183,3 @@ def weekly_report(reviews: list[dict], week_start: str) -> list[dict]:
 
     summary.sort(key=lambda x: (-x["count"], x["theme"]))
     return summary[:3]
-
