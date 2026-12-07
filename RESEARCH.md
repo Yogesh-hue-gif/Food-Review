@@ -11,10 +11,10 @@
 
 | Method | Theme Accuracy | Sentiment Accuracy | Cost / 1,000 Reviews (Time & Money) |
 | :--- | :---: | :---: | :---: |
-| **1. Keyword & Regex Rules** | 71.67% | 45.00% | ~0.018s / $0.00 (CPU) |
-| **2. Supervised TF-IDF (Word + Char) + LogReg** | 87.50% | 86.67% | ~0.149s / $0.00 (CPU) |
-| **3. Semi-Supervised TF-IDF (Pseudo-Labeling)** | 86.67% | 86.67% | ~0.196s / $0.00 (CPU) |
-| **4. Hybrid (TF-IDF + First-Clause Priority + Sarcasm Guardrail)** | **85.83%** | **86.67%** | **~0.158s / $0.00 (CPU)** |
+| **1. Keyword & Regex Rules** | 71.67% | 45.00% | ~0.013s / $0.00 (CPU) |
+| **2. Supervised TF-IDF (Word + Char) + LogReg** | 87.50% | 86.67% | ~0.181s / $0.00 (CPU) |
+| **3. Semi-Supervised TF-IDF (Pseudo-Labeling)** | 86.67% | 86.67% | ~0.128s / $0.00 (CPU) |
+| **4. Hybrid (TF-IDF + First-Clause Priority + Sarcasm Guardrail)** | **85.83%** | **86.67%** | **~0.137s / $0.00 (CPU)** |
 
 ### Why Not an External LLM (`reviews/llm.py`)?
 - Running an LLM over 1,000+ reviews takes 30–120 seconds on local CPU or incurs external API token costs and network latency. Our hybrid pipeline runs in **under 0.3 seconds per 1,000 reviews** offline with deterministic results.
