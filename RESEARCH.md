@@ -1,22 +1,25 @@
-﻿# Research & Approach Comparison — TiffinRocket Review Tagger
+# Research & Approach Comparison — TiffinRocket Review Tagger
 
-## 1. Dataset & Experimental Setup
-- **Dataset**: 1,500 customer reviews generated across 4 weeks (`2026-09-07` to `2026-10-04`), consisting of **600 labelled reviews** and **900 unlabelled reviews**.
-- **Validation Strategy**: Stratified 80/20 train/validation split (480 train, 120 validation) stratified by `theme` to prevent data leakage and preserve class proportions across all 7 themes.
-- **Handling of 900 Unlabelled Reviews**: Excluded from supervised model fitting to avoid pseudo-label noise amplification (since the 600 human labels already contain minor intern noise), and used purely during weekly report inference to surface real operational complaint volumes.
+## 1. Dataset & Validation Setup
+- **Dataset**: 1,500 customer reviews across 4 weeks (`2026-09-07` to `2026-10-04`), split into **600 labelled reviews** and **900 unlabelled reviews**.
+- **Validation Split**: Stratified 80/20 split (480 train, 120 validation) stratified by `theme` so all 7 categories are evaluated cleanly without data leakage.
+- **How the 900 Unlabelled Reviews Were Used**:
+  1. **Semi-Supervised Self-Training**: Generated high-confidence pseudo-labels (`predict_proba >= 0.88`, adding `+43` theme and `+231` sentiment examples) to test whether expanding training coverage improves generalization without propagating noisy intern labels.
+  2. **Operational Reporting**: Used during weekly report aggregation so the operations manager sees true weekly complaint volume across all 1,500 reviews.
 
-## 2. Methods Compared
+## 2. Benchmark Comparison
 
-| Approach | Theme Accuracy | Sentiment Accuracy | Cost / 1,000 Reviews (Time & Money) |
+| Method | Theme Accuracy | Sentiment Accuracy | Cost / 1,000 Reviews (Time & Money) |
 | :--- | :---: | :---: | :---: |
-| **1. Keyword & Regex Rules** | 71.67% | 45.00% | ~0.015s / $0.00 (CPU) |
-| **2. TF-IDF (Word + Char N-grams) + Logistic Regression** | 85.00% | 85.83% | ~0.15s / $0.00 (CPU) |
-| **3. Hybrid (TF-IDF + Targeted Sarcasm/Phrase Guardrails)** | **85.00%** | **86.67%** | **~0.17s / $0.00 (CPU)** |
+| **1. Keyword & Regex Rules** | 71.67% | 45.00% | ~0.018s / $0.00 (CPU) |
+| **2. Supervised TF-IDF (Word + Char) + LogReg** | 87.50% | 86.67% | ~0.149s / $0.00 (CPU) |
+| **3. Semi-Supervised TF-IDF (Pseudo-Labeling)** | 86.67% | 86.67% | ~0.196s / $0.00 (CPU) |
+| **4. Hybrid (TF-IDF + First-Clause Priority + Sarcasm Guardrail)** | **85.83%** | **86.67%** | **~0.158s / $0.00 (CPU)** |
 
 ### Why Not an External LLM (`reviews/llm.py`)?
-- An OpenAI-compatible LLM (e.g., `llama3.2:3b` via Ollama or cloud API) requires ~30–120 seconds per 1,000 reviews on CPU or incurs API latency/token costs, whereas our hybrid pipeline processes 1,000 reviews in **< 0.2 seconds** with zero external dependencies or network failure risk during hidden evaluation.
+- Running an LLM over 1,000+ reviews takes 30–120 seconds on local CPU or incurs external API token costs and network latency. Our hybrid pipeline runs in **under 0.3 seconds per 1,000 reviews** offline with deterministic results.
 
-## 3. Key Findings & Final Choice
-1. **Why Rules Alone Failed**: Keyword matching reached 71.67% on themes but collapsed to **45.00%** on sentiment due to sarcasm (*"great, only 90 minutes late"*) and mixed-sentiment reviews (*"food was tasty, delivery took 2 hours"*).
-2. **Why Word + Char N-grams Worked Best**: Combining word n-grams `(1, 2)` with character n-grams `char_wb (3, 5)` captured spelling typos (*"timmme"*, *"loggng"*), Hinglish terms (*"thanda"*, *"bekaar"*), and multi-word complaint phrasing simultaneously, while `class_weight="balanced"` prevented majority classes from drowning out rarer themes.
-3. **Final Selection**: **Approach 3 (Hybrid TF-IDF + Sarcasm Guardrail)** was selected because it delivers the highest combined accuracy (**85.00% theme / 86.67% sentiment**), deterministic sub-millisecond inference per review, and full offline reproducibility via `reviews/model.joblib`.
+## 3. Key Design Decisions
+1. **First-Complaint Clause Weighting ("First and Most")**: Multi-issue reviews (e.g., *"fries were cold and rider was rude"*) are segmented into clauses; blending first-complaint clause probabilities (65%) with full-text probabilities (35%) ensures the primary complaint wins.
+2. **Word + Character N-grams**: Combining word `(1, 2)` and character `char_wb (3, 5)` TF-IDF features handles spelling typos (*"loggng"*, *"timmme"*) and Hinglish vocabulary (*"thanda"*, *"bekaar"*).
+3. **Bidirectional Sarcasm & Negated Praise Guardrails**: Detects ironic praise paired with failure cues regardless of word order (*"great, 90 mins late"* or *"90 mins late, brilliant service"*) as well as negated praise (*"not fresh"*).

@@ -1,4 +1,4 @@
-﻿"""Theme and sentiment classification for TiffinRocket reviews, and weekly report generation."""
+"""Theme and sentiment classification for TiffinRocket reviews, and weekly report generation."""
 from __future__ import annotations
 
 import csv
@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import joblib
+import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
@@ -33,6 +34,15 @@ def _clean_text(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+def _extract_first_complaint_clause(text: str) -> str:
+    """Return the first clause containing an actionable complaint cue (first-and-most rule)."""
+    clauses = [c.strip() for c in re.split(r"[.!?]+|\b(?:but|also|however|and)\b", text) if c.strip()]
+    for clause in clauses:
+        if any(pat.search(clause) for _, pat in _THEME_RULES):
+            return clause
+    return clauses[0] if clauses else text
+
+
 def _build_pipeline() -> Pipeline:
     features = FeatureUnion([
         ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=1, sublinear_tf=True)),
@@ -42,18 +52,49 @@ def _build_pipeline() -> Pipeline:
     return Pipeline([("vec", features), ("clf", clf)])
 
 
-def train_and_save(data_path: str | Path = DATA, model_path: str | Path = MODEL_PATH) -> dict:
-    """Train theme and sentiment classifiers on labelled reviews and persist to disk."""
-    rows = [
-        r for r in load_reviews(data_path)
+def train_and_save(
+    data_path: str | Path = DATA,
+    model_path: str | Path = MODEL_PATH,
+    use_pseudo_labels: bool = True,
+    pseudo_threshold: float = 0.88,
+) -> dict:
+    """Train theme and sentiment classifiers with optional confidence-filtered pseudo-labeling."""
+    all_rows = load_reviews(data_path)
+    labelled = [
+        r for r in all_rows
         if r.get("theme") in THEMES and r.get("sentiment") in SENTIMENTS and r.get("text", "").strip()
     ]
-    texts = [_clean_text(r["text"]) for r in rows]
-    themes = [r["theme"] for r in rows]
-    sentiments = [r["sentiment"] for r in rows]
+    unlabelled = [
+        _clean_text(r["text"]) for r in all_rows
+        if (not r.get("theme") or not r.get("sentiment")) and r.get("text", "").strip()
+    ]
+
+    texts = [_clean_text(r["text"]) for r in labelled]
+    themes = [r["theme"] for r in labelled]
+    sentiments = [r["sentiment"] for r in labelled]
 
     theme_model = _build_pipeline().fit(texts, themes)
     sentiment_model = _build_pipeline().fit(texts, sentiments)
+
+    if use_pseudo_labels and unlabelled:
+        th_probs = theme_model.predict_proba(unlabelled)
+        se_probs = sentiment_model.predict_proba(unlabelled)
+        th_classes = theme_model.classes_
+        se_classes = sentiment_model.classes_
+
+        aug_th_texts, aug_th_labels = list(texts), list(themes)
+        aug_se_texts, aug_se_labels = list(texts), list(sentiments)
+
+        for txt, tp, sp in zip(unlabelled, th_probs, se_probs):
+            if float(np.max(tp)) >= pseudo_threshold:
+                aug_th_texts.append(txt)
+                aug_th_labels.append(str(th_classes[int(np.argmax(tp))]))
+            if float(np.max(sp)) >= pseudo_threshold:
+                aug_se_texts.append(txt)
+                aug_se_labels.append(str(se_classes[int(np.argmax(sp))]))
+
+        theme_model = _build_pipeline().fit(aug_th_texts, aug_th_labels)
+        sentiment_model = _build_pipeline().fit(aug_se_texts, aug_se_labels)
 
     bundle = {"theme": theme_model, "sentiment": sentiment_model}
     joblib.dump(bundle, model_path)
@@ -73,7 +114,6 @@ def _get_models() -> dict:
     return _MODELS
 
 
-# Domain cues covering English, Hinglish terms from the dataset, and sarcasm
 _THEME_RULES: list[tuple[str, re.Pattern]] = [
     ("cold_food", re.compile(r"\b(cold|thanda|thandi|lukewarm|freezing|ice cold|not hot|garam nahi)\b")),
     ("late_delivery", re.compile(r"\b(late|delay|delayed|slow|hours?|mins?|minutes|der|wait|waiting|waited)\b")),
@@ -83,16 +123,16 @@ _THEME_RULES: list[tuple[str, re.Pattern]] = [
     ("price", re.compile(r"\b(price|expensive|overpriced|costly|charge|charges|fee|fees|mehenga|not worth)\b")),
 ]
 
-_SARCASM_NEGATIVE = re.compile(
-    r"(great|awesome|love|amazing|wah|brilliant|nice).{0,25}\b(late|cold|thanda|wrong|missing|rude|crash|hours?|mins?)\b"
+_PRAISE_CUE = re.compile(
+    r"\b(great|awesome|love|loved|amazing|wah|brilliant|nice|delicious|yummy|tasty|superb|fantastic|excellent|fresh|mast|badhiya)\b"
 )
 
-_STRONG_POSITIVE = re.compile(
-    r"\b(delicious|yummy|tasty|superb|fantastic|excellent|loved|amazing|awesome|fresh|mouthwatering|mast|badhiya|lazeez)\b"
+_FAILURE_CUE = re.compile(
+    r"\b(late|cold|thanda|wrong|missing|rude|crash|hours?|mins?|delay|delayed|deducted|stale|bland|tasteless|bekaar|worst)\b"
 )
 
-_NEGATION_OR_COMPLAINT = re.compile(
-    r"\b(not|no|never|bad|worst|late|cold|thanda|rude|wrong|missing|crash|slow|delay|expensive|stale|bland|tasteless|bekaar)\b"
+_NEGATED_PRAISE = re.compile(
+    r"\b(not|never|hardly|barely)\s+(fresh|hot|warm|good|great|tasty|delicious|worth)\b"
 )
 
 
@@ -101,23 +141,21 @@ def _apply_guardrails(raw_text: str, pred_theme: str, pred_sentiment: str) -> tu
     if not clean:
         return "other", "neutral"
 
-    earliest_pos = len(clean) + 1
-    matched_theme = None
-    for theme, pattern in _THEME_RULES:
-        match = pattern.search(clean)
-        if match and match.start() < earliest_pos:
-            earliest_pos = match.start()
-            matched_theme = theme
+    # Unambiguous high-precision domain phrase recovery if model predicted 'other'
+    if pred_theme == "other":
+        if re.search(r"\b(ice cold|thanda)\b", clean):
+            pred_theme = "cold_food"
+        elif re.search(r"\b(app crash|payment deducted)\b", clean):
+            pred_theme = "app_issue"
+        elif re.search(r"\b(shouted at me|badtameez)\b", clean):
+            pred_theme = "rude_staff"
 
-    # Only override 'other' on unambiguous high-precision phrases
-    if pred_theme == "other" and re.search(r"\b(ice cold|thanda|app crash|payment deducted|shouted at me)\b", clean):
-        pred_theme = matched_theme or pred_theme
-
-    # Sarcasm override: positive praise words + complaint cue -> negative
-    if _SARCASM_NEGATIVE.search(clean):
+    # Bidirectional sarcasm check: praise word + failure cue anywhere in the review -> negative
+    if _PRAISE_CUE.search(clean) and _FAILURE_CUE.search(clean):
         pred_sentiment = "negative"
-    # Positive praise override when no negation or complaint cues are present
-    elif pred_sentiment == "neutral" and _STRONG_POSITIVE.search(clean) and not _NEGATION_OR_COMPLAINT.search(clean):
+    elif _NEGATED_PRAISE.search(clean):
+        pred_sentiment = "negative"
+    elif pred_sentiment == "neutral" and _PRAISE_CUE.search(clean) and not re.search(r"\b(not|no|never|bad)\b", clean):
         pred_sentiment = "positive"
 
     return pred_theme, pred_sentiment
@@ -130,13 +168,20 @@ def classify(texts: list[str]) -> list[dict]:
 
     models = _get_models()
     cleaned = [_clean_text(t) for t in texts]
+    first_clauses = [_extract_first_complaint_clause(c) for c in cleaned]
 
-    pred_themes = models["theme"].predict(cleaned)
+    # Blend first-complaint clause (65%) and full-review context (35%) for multi-problem priority
+    full_th_probs = models["theme"].predict_proba(cleaned)
+    clause_th_probs = models["theme"].predict_proba(first_clauses)
+    blended_th_probs = 0.65 * clause_th_probs + 0.35 * full_th_probs
+    th_classes = models["theme"].classes_
+
+    pred_themes = [str(th_classes[int(np.argmax(row))]) for row in blended_th_probs]
     pred_sentiments = models["sentiment"].predict(cleaned)
 
     results = []
     for raw, th, se in zip(texts, pred_themes, pred_sentiments):
-        final_th, final_se = _apply_guardrails(raw, str(th), str(se))
+        final_th, final_se = _apply_guardrails(raw, th, str(se))
         results.append({"theme": final_th, "sentiment": final_se})
     return results
 
